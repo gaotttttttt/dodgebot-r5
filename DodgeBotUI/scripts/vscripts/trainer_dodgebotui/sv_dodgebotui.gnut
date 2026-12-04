@@ -50,9 +50,16 @@ int function DodgeBotUI_AmmoFlags( entity player )
 		flags = flags | 2
 	if ( player.p.aimTrainerAutoReloadOnKill )
 		flags = flags | 4
-	if ( IsInfiniteReloadsEnabled( player ) )
+	// Infinite ammo is a firing range setting: its netvar only exists there,
+	// and reading it in any other mode is a script error that drops the game.
+	if ( DodgeBotUI_HasRangeSettings() && IsInfiniteReloadsEnabled( player ) )
 		flags = flags | 8
 	return flags
+}
+
+bool function DodgeBotUI_HasRangeSettings()
+{
+	return GameModeVariant_IsActive( eGameModeVariants.SURVIVAL_FIRING_RANGE )
 }
 
 // dodgebotui_ammo <bit> <0|1>. Goes through the Lab's own toggles, so the
@@ -78,6 +85,8 @@ void function DodgeBotUI_AmmoCmd( entity player, array<string> args )
 				DEV_AimTrainer_ToggleAutoReloadOnKill( player )
 			break
 		case 8:
+			if ( !DodgeBotUI_HasRangeSettings() )
+				return
 			if ( IsInfiniteReloadsEnabled( player ) != on )
 				UCB_SV_FRSetting_InfiniteReloads( player, on )
 			break
