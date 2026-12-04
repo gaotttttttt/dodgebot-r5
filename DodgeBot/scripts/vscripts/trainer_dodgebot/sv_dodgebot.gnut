@@ -95,6 +95,12 @@ const float DODGE_RESPAWN_LIMIT_MIN_M = 3.0
 const float DODGE_RESPAWN_LIMIT_MAX_M = 60.0
 const int DODGE_RESPAWN_TRIES = 40
 const float DODGE_RESPAWN_MAX_DZ = 200.0       // keep it near the player's floor height
+// Allowed height difference grows with distance: DODGE_RESPAWN_MAX_DZ (about
+// 5 m) up to 20 m out, rising evenly to 30 m at 40 m and beyond.
+const float DODGE_RING_DZ_NEAR_M = 20.0
+const float DODGE_RING_DZ_FAR_M = 40.0
+const float DODGE_RING_DZ_FAR = 1181.0         // 30 m
+const float DODGE_RING_PROBE_STEP = 320.0      // the floor probe spans 368 units
 // The Lab respawns a killed strafer 0.2 s later at the owner's fixed spawn when
 // one is set; the ring spot is parked there this long, then the owner's own
 // fixed-spawn setting is put back.
@@ -911,24 +917,52 @@ AimTrainerSpawnSpot function DodgeBot_PickRingSpot( entity owner, DodgeRespawnPr
 	AimTrainerSpawnSpot spot
 	spot.ok = false
 
-	for ( int i = 0; i < DODGE_RESPAWN_TRIES; i++ )
+	// Pass 0: in sight, height limit for the distance. Pass 1: in sight, half
+	// as much again (still at most 30 m). Pass 2: out of sight too (behind
+	// cover at the right range beats the Lab's near spawn). The floor probe
+	// only spans 48 up to 320 down, so each point is probed at several
+	// heights covering the whole allowed range, your own height first.
+	for ( int pass = 0; pass < 3; pass++ )
 	{
-		float yaw = RandomFloatRange( -180.0, 180.0 )
-		float dist = RandomFloatRange( minU, maxU )
-		vector want = center + AnglesToForward( < 0.0, yaw, 0.0 > ) * dist
-		spot = AimTrainer_CheckSpawnSpot( owner, want, true )
-		if ( !spot.ok )
-			continue
-		// Second half of the tries accepts a bigger height step.
-		float maxDz = i < DODGE_RESPAWN_TRIES / 2 ? DODGE_RESPAWN_MAX_DZ : DODGE_RESPAWN_MAX_DZ * 2.0
-		if ( fabs( spot.origin.z - center.z ) > maxDz )
+		for ( int i = 0; i < DODGE_RESPAWN_TRIES; i++ )
 		{
-			spot.ok = false
-			continue
+			float yaw = RandomFloatRange( -180.0, 180.0 )
+			float dist = RandomFloatRange( minU, maxU )
+			float maxDz = DodgeBot_RingMaxDz( dist )
+			if ( pass > 0 )
+				maxDz = min( maxDz * 1.5, DODGE_RING_DZ_FAR )
+			vector want = center + AnglesToForward( < 0.0, yaw, 0.0 > ) * dist
+			foreach ( float lift in DodgeBot_RingLifts( maxDz ) )
+			{
+				spot = AimTrainer_CheckSpawnSpot( owner, want + < 0.0, 0.0, lift >, pass < 2 )
+				if ( spot.ok && fabs( spot.origin.z - center.z ) <= maxDz )
+					return spot
+			}
 		}
-		return spot
 	}
+	spot.ok = false
 	return spot
+}
+
+float function DodgeBot_RingMaxDz( float distU )
+{
+	float nearU = DODGE_RING_DZ_NEAR_M * DODGE_UNITS_PER_METER
+	float farU = DODGE_RING_DZ_FAR_M * DODGE_UNITS_PER_METER
+	float t = min( max( ( distU - nearU ) / ( farU - nearU ), 0.0 ), 1.0 )
+	return DODGE_RESPAWN_MAX_DZ + ( DODGE_RING_DZ_FAR - DODGE_RESPAWN_MAX_DZ ) * t
+}
+
+// Probe heights: 0, then alternately up and down a probe span at a time,
+// until the allowed height difference is covered.
+array<float> function DodgeBot_RingLifts( float maxDz )
+{
+	array<float> lifts = [ 0.0 ]
+	for ( float h = DODGE_RING_PROBE_STEP; h < maxDz + DODGE_RING_PROBE_STEP; h += DODGE_RING_PROBE_STEP )
+	{
+		lifts.append( h )
+		lifts.append( -h )
+	}
+	return lifts
 }
 
 void function DodgeBot_ArmRespawn( entity owner )
@@ -970,12 +1004,18 @@ void function DodgeBot_PlaceNew( entity bot, entity owner )
 	DodgeRespawnPrefs prefs = DodgeBot_RespawnPrefs( owner )
 	if ( !prefs.on || prefs.armed )
 		return
+	// Outside your distance range either way (the Lab drops a new target
+	// wherever it likes): move it into the ring.
 	float far = Distance2D( bot.GetOrigin(), owner.GetOrigin() )
-	if ( far <= prefs.maxM * DODGE_UNITS_PER_METER + 40.0 )
+	if ( far >= prefs.minM * DODGE_UNITS_PER_METER - 40.0 && far <= prefs.maxM * DODGE_UNITS_PER_METER + 40.0 )
 		return
 	AimTrainerSpawnSpot spot = DodgeBot_PickRingSpot( owner, prefs )
 	if ( !spot.ok )
+	{
+		printt( format( "[DODGEBOT] new target for %s left at %.1f m: no spot %.0f-%.0f m", owner.GetPlayerName(),
+			far / DODGE_UNITS_PER_METER, prefs.minM, prefs.maxM ) )
 		return
+	}
 	bot.SetOrigin( spot.origin )
 	printt( format( "[DODGEBOT] new target for %s moved from %.1f m to %.1f m", owner.GetPlayerName(),
 		far / DODGE_UNITS_PER_METER, Distance2D( spot.origin, owner.GetOrigin() ) / DODGE_UNITS_PER_METER ) )
@@ -1103,6 +1143,8 @@ void function DodgeBot_RestoreGuns( entity player )
 		gave = true
 		printt( format( "[DODGEBOT] gave %s back %s after respawn", player.GetPlayerName(), gun.ref ) )
 	}
+	// Respawned guns count as new and would play their first-draw (bolt pull).
+	player.ClearFirstDeployForAllWeapons()
 	if ( gave )
 		Remote_CallFunction_NonReplay( player, "ServerCallback_RefreshInventoryAndWeaponInfo" )
 }
@@ -1251,7 +1293,8 @@ void function DodgeBot_Start( entity bot, entity owner, bool isBot )
 	st.isBot = isBot
 	DodgeBot_PlaceNew( bot, owner )
 	st.anchor = bot.GetOrigin()
-	st.prefDist = min( max( Distance2D( bot.GetOrigin(), owner.GetOrigin() ), 250.0 ), 1500.0 )
+	// Up to the farthest respawn distance, so a far target holds its range.
+	st.prefDist = min( max( Distance2D( bot.GetOrigin(), owner.GetOrigin() ), 250.0 ), DODGE_RESPAWN_LIMIT_MAX_M * DODGE_UNITS_PER_METER )
 	st.side = RandomInt( 2 )
 	// The Lab copies the owner's current health onto a fresh legend bot along with
 	// the loadout, so a hurt owner would get a hurt bot. Start it at full.
@@ -2025,10 +2068,15 @@ void function DodgeBot_FireLoop( DodgeState st )
 			DodgeBot_ApplyFireProfile( st )
 		}
 		// Two guns, like you, in both modes. Keeps hadShot, so no new reaction.
+		// A player keeps aiming through the swap and fires the moment the new
+		// gun is up: the trigger stays held (the old gun's last round is kept
+		// back by AttackButtons) and the loop waits only until the swap lands.
 		if ( RealFight_SwapWeapon( st, weapon ) )
 		{
-			DodgeBot_SetTrigger( st, false )
-			wait 0.2
+			DodgeBot_SetTrigger( st, hadShot )
+			float swapUntil = Time() + 0.6
+			while ( Time() < swapUntil && IsValid( bot ) && IsAlive( bot ) && bot.GetActiveWeapon( eActiveInventorySlot.mainHand ) == weapon )
+				wait 0.05
 			continue
 		}
 		if ( DodgeBot_ClipLow( weapon ) )

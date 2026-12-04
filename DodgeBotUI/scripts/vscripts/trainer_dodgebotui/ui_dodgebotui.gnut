@@ -14,6 +14,9 @@ global function DodgeBotUI_PushSaved
 const asset DODGEBOTUI_MENU_FILE = $"resource/ui/menus/trainer_dodgebotui/trainer_dodgebotui__settings.menu"
 const string DODGEBOTUI_MENU_NAME = "DodgeBotUI_SettingsMenu"
 const string DODGEBOTUI_STORE = "dodgebot"   // LocalStore: "zh" or "en"
+// LocalStore: every setting except the target count, one "key=value" per line.
+const string DODGEBOTUI_SETTINGS_STORE = "dodgebot_settings"
+const string DODGEBOTUI_SETTINGS_HEADER = "v=1"
 const int DODGEBOTUI_SEG_W = 120        // option segment width, matches the layout
 const int DODGEBOTUI_SPAWN_MAX = 6      // AIMTRAINER_MAX_STRAFER_SLOTS
 const int DODGEBOTUI_FILL_W = 172       // stepper bar width, matches the layout
@@ -61,6 +64,7 @@ struct
 	int ads = 1              // 0 hipfire, 1 auto, 2 always
 	int aim = 100
 	bool killRefill = false  // a bot that kills you refills its health and ammo
+	int dragToken = 0        // bumped on every open, so only the newest drag loop runs
 	int ammo = 0             // DODGEBOTUI_AMMO_BITS; read from the server each time the window opens
 	int realFight = 0        // separate "real fight" brain
 	int realCover = 1        // 0 off, 1 hurt/reload, 2 often
@@ -115,6 +119,7 @@ void function DodgeBotUI_InitMenu( var menu )
 	SetMenuReceivesCommands( menu, false )
 	SetGamepadCursorEnabled( menu, true )
 	DodgeBotUI_LoadLang()
+	DodgeBotUI_LoadSettings()
 	DodgeBotUI_ApplyLang()
 	printt( "[DODGEBOTUI] settings menu init" )
 }
@@ -138,7 +143,7 @@ void function DodgeBotUI_ApplyLang()
 	DodgeBotUI_RowText( "Ammo", DodgeBotUI_T( "换弹与子弹", "Reload and ammo" ), DodgeBotUI_T( "你自己的枪；每项单独开关，亮的是开着", "Your own guns; each one toggles, lit = on" ), [ DodgeBotUI_T( "击杀换弹", "Kill reload" ), DodgeBotUI_T( "命中换弹", "Hit reload" ), DodgeBotUI_T( "开火换弹", "Shot reload" ), DodgeBotUI_T( "无限子弹", "Infinite ammo" ) ] )
 	DodgeBotUI_RowText( "Level", DodgeBotUI_T( "难度", "Difficulty" ), DodgeBotUI_T( "反应速度、骗招比例和变向节奏", "Reaction time, bait strafes and strafe rhythm" ), [ DodgeBotUI_T( "关闭", "Off" ), DodgeBotUI_T( "休闲", "Casual" ), DodgeBotUI_T( "排位", "Ranked" ), "CC", DodgeBotUI_T( "职业", "Pro" ) ] )
 	DodgeBotUI_RowText( "SpeedPreset", DodgeBotUI_T( "移速挡位", "Speed preset" ), DodgeBotUI_T( "跟随 Lab 扫射速度滑块，或固定 Apex 移速", "Follow the Lab strafe slider, or a fixed Apex speed" ), [ DodgeBotUI_T( "跟随滑块", "Lab slider" ), DodgeBotUI_T( "空手 199", "Unarmed 199" ), DodgeBotUI_T( "腰射 173", "Hipfire 173" ), DodgeBotUI_T( "开镜 130", "ADS 130" ) ] )
-	DodgeBotUI_RowText( "CustomSpeed", DodgeBotUI_T( "自定义移速", "Custom speed" ), DodgeBotUI_T( "点 < > 改用这个速度（u/s）", "Click < > to use a custom speed (u/s)" ), [] )
+	DodgeBotUI_RowText( "CustomSpeed", DodgeBotUI_T( "自定义移速", "Custom speed" ), DodgeBotUI_T( "拖动或点 < > 改用这个速度（u/s）", "Drag or click < > to use a custom speed (u/s)" ), [] )
 	DodgeBotUI_RowText( "Respawn", DodgeBotUI_T( "360° 随机刷新", "360 deg respawn" ), DodgeBotUI_T( "击杀后刷在你周围，练找人", "New bots spawn around you in any direction" ), [ DodgeBotUI_T( "关", "Off" ), DodgeBotUI_T( "开", "On" ) ] )
 	DodgeBotUI_RowText( "RespawnMin", DodgeBotUI_T( "最近距离", "Nearest" ), DodgeBotUI_T( "米", "Meters" ), [] )
 	DodgeBotUI_RowText( "RespawnMax", DodgeBotUI_T( "最远距离", "Farthest" ), DodgeBotUI_T( "米", "Meters" ), [] )
@@ -276,6 +281,8 @@ void function DodgeBotUI_Open( int ammo = -1 )
 void function DodgeBotUI_OnOpen()
 {
 	DodgeBotUI_Refresh()
+	file.dragToken++
+	thread DodgeBotUI_DragThread( file.dragToken )
 }
 
 void function DodgeBotUI_OnBack()
@@ -387,34 +394,114 @@ void function DodgeBotUI_OnStep( DodgeBotUIStepper row, int dir )
 	}
 	int value = DodgeBotUI_StepperValue( row.name ) + dir * row.step
 	value = maxint( row.minValue, minint( row.maxValue, value ) )
-	switch ( row.name )
+	DodgeBotUI_SetStepper( row.name, value, true )
+	DodgeBotUI_Refresh()
+}
+
+// send false while a bar is being dragged: the value follows the cursor and
+// the command goes out once, when the mouse button is let go.
+void function DodgeBotUI_SetStepper( string name, int value, bool send )
+{
+	switch ( name )
 	{
 		case "CustomSpeed":
 			file.customSpeed = value
 			file.speedMode = DODGEBOTUI_SPEED_CUSTOM
-			DodgeBotUI_SendSpeed()
+			if ( send )
+				DodgeBotUI_SendSpeed()
 			break
 		case "RespawnMin":
 			file.respawnMin = value
 			if ( file.respawnMax < value )
 				file.respawnMax = value
-			if ( file.respawnOn )
+			if ( send && file.respawnOn )
 				DodgeBotUI_SendRespawn()
 			break
 		case "RespawnMax":
 			file.respawnMax = value
 			if ( file.respawnMin > value )
 				file.respawnMin = value
-			if ( file.respawnOn )
+			if ( send && file.respawnOn )
 				DodgeBotUI_SendRespawn()
 			break
 		case "Aim":
 			file.aim = value
-			DodgeBotUI_SendAim()
+			if ( send )
+				DodgeBotUI_SendAim()
 			break
 	}
 	file.changed = true
-	DodgeBotUI_Refresh()
+}
+
+// ---- Dragging the bars --------------------------------------------------------
+// Each bar has an invisible <name>Drag button over its track. A press that
+// starts on it grabs the bar; while the left button stays down the value
+// follows the cursor, and letting go sends it.
+void function DodgeBotUI_DragThread( int token )
+{
+	string dragging = ""
+	int lastValue = -1
+	bool wasDown = false
+	while ( token == file.dragToken && GetActiveMenu() == file.menu )
+	{
+		bool down = InputIsButtonDown( MOUSE_LEFT )
+		if ( down && !wasDown )
+		{
+			foreach ( DodgeBotUIStepper row in file.steppers )
+			{
+				if ( row.name != "SpawnCount" && Hud_IsCursorOver( Hud_GetChild( file.menu, row.name + "Drag" ) ) )
+				{
+					dragging = row.name
+					lastValue = -1
+					break
+				}
+			}
+		}
+		if ( dragging != "" )
+		{
+			DodgeBotUIStepper row = DodgeBotUI_FindStepper( dragging )
+			int value = DodgeBotUI_ValueAtCursor( row )
+			if ( !down )
+			{
+				DodgeBotUI_SetStepper( dragging, value, true )
+				DodgeBotUI_Refresh()
+				dragging = ""
+			}
+			else if ( value != lastValue )
+			{
+				lastValue = value
+				DodgeBotUI_SetStepper( dragging, value, false )
+				DodgeBotUI_Refresh()
+			}
+		}
+		wasDown = down
+		WaitFrame()
+	}
+}
+
+DodgeBotUIStepper function DodgeBotUI_FindStepper( string name )
+{
+	foreach ( DodgeBotUIStepper row in file.steppers )
+	{
+		if ( row.name == name )
+			return row
+	}
+	unreachable
+}
+
+// The bar value under the cursor, snapped to the row's step.
+int function DodgeBotUI_ValueAtCursor( DodgeBotUIStepper row )
+{
+	var drag = Hud_GetChild( file.menu, row.name + "Drag" )
+	vector cursor = GetCursorPosition()
+	UISize screen = GetScreenSize()
+	float x = cursor.x * screen.width / 1920.0
+	UIPos pos = REPLACEHud_GetAbsPos( drag )
+	float frac = ( x - float( pos.x ) ) / float( maxint( 1, Hud_GetWidth( drag ) ) )
+	frac = max( 0.0, min( 1.0, frac ) )
+	int span = row.maxValue - row.minValue
+	int steps = int( frac * float( span ) / float( row.step ) + 0.5 )
+	return minint( row.maxValue, row.minValue + steps * row.step )
 }
 
 // Remove always asks the Lab, so a count that drifted from the Lab can be brought down.
@@ -508,10 +595,144 @@ int function DodgeBotUI_OptionValue( string name )
 	return -1
 }
 
+// ---- Saved settings -------------------------------------------------------------
+// Kept across game restarts in platform/cfg/local_store/dodgebot_settings.txt.
+// The target count is left out: a new map starts with none. The reload and
+// ammo row is the Lab's own setting and the Lab keeps it.
+
+void function DodgeBotUI_SaveSettings()
+{
+	array<string> lines = [ DODGEBOTUI_SETTINGS_HEADER ]
+	lines.append( "level=" + string( file.level ) )
+	lines.append( "speedMode=" + string( file.speedMode ) )
+	lines.append( "customSpeed=" + string( file.customSpeed ) )
+	lines.append( "respawnOn=" + string( ( file.respawnOn ? 1 : 0 ) ) )
+	lines.append( "respawnMin=" + string( file.respawnMin ) )
+	lines.append( "respawnMax=" + string( file.respawnMax ) )
+	lines.append( "fireOn=" + string( ( file.fireOn ? 1 : 0 ) ) )
+	lines.append( "ads=" + string( file.ads ) )
+	lines.append( "aim=" + string( file.aim ) )
+	lines.append( "killRefill=" + string( ( file.killRefill ? 1 : 0 ) ) )
+	lines.append( "realFight=" + string( file.realFight ) )
+	lines.append( "realCover=" + string( file.realCover ) )
+	lines.append( "realSlide=" + string( file.realSlide ) )
+	lines.append( "god=" + string( file.god ) )
+	lines.append( "armor=" + string( file.armor ) )
+	string text = ""
+	foreach ( string line in lines )
+		text += line + "\n"
+	try
+	{
+		LocalStore_Write( DODGEBOTUI_SETTINGS_STORE, text )
+	}
+	catch ( eWrite )
+	{
+		printt( format( "[DODGEBOTUI] settings not saved: %s", string( eWrite ) ) )
+	}
+}
+
+void function DodgeBotUI_LoadSettings()
+{
+	string text = ""
+	try
+	{
+		text = LocalStore_Read( DODGEBOTUI_SETTINGS_STORE )
+	}
+	catch ( eRead )
+	{
+		return
+	}
+	array<string> lines = split( text, "\n" )
+	if ( lines.len() == 0 || strip( lines[0] ) != DODGEBOTUI_SETTINGS_HEADER )
+		return
+	for ( int i = 1; i < lines.len(); i++ )
+	{
+		array<string> pair = split( strip( lines[i] ), "=" )
+		if ( pair.len() != 2 )
+			continue
+		int v = 0
+		try
+		{
+			v = int( pair[1] )
+		}
+		catch ( eNum )
+		{
+			continue
+		}
+		switch ( pair[0] )
+		{
+			case "level":
+				if ( v >= 0 && v <= 4 )
+					file.level = v
+				break
+			case "speedMode":
+				if ( v >= DODGEBOTUI_SPEED_OFF && v <= DODGEBOTUI_SPEED_CUSTOM )
+					file.speedMode = v
+				break
+			case "customSpeed":
+				if ( v >= 50 && v <= 400 )
+					file.customSpeed = v
+				break
+			case "respawnOn":
+				file.respawnOn = v == 1
+				break
+			case "respawnMin":
+				if ( v >= 3 && v <= 60 )
+					file.respawnMin = v
+				break
+			case "respawnMax":
+				if ( v >= 3 && v <= 60 )
+					file.respawnMax = v
+				break
+			case "fireOn":
+				file.fireOn = v == 1
+				break
+			case "ads":
+				if ( v >= 0 && v <= 2 )
+					file.ads = v
+				break
+			case "aim":
+				if ( v >= 0 && v <= 100 )
+					file.aim = v
+				break
+			case "killRefill":
+				file.killRefill = v == 1
+				break
+			case "realFight":
+				if ( v >= 0 && v <= 1 )
+					file.realFight = v
+				break
+			case "realCover":
+				if ( v >= 0 && v <= 2 )
+					file.realCover = v
+				break
+			case "realSlide":
+				if ( v >= 0 && v <= 1 )
+					file.realSlide = v
+				break
+			case "god":
+				if ( v >= -1 && v <= 1 )
+					file.god = v
+				break
+			case "armor":
+				if ( v >= -1 && v <= 4 )
+					file.armor = v
+				break
+		}
+	}
+	if ( file.respawnMax < file.respawnMin )
+		file.respawnMax = file.respawnMin
+	// Sent to the server after every map load, like changes made this session.
+	file.changed = true
+	printt( "[DODGEBOTUI] saved settings loaded" )
+}
+
 // ---- Commands to the DodgeBot mod -----------------------------------------------
 
 void function DodgeBotUI_Send( string cmd )
 {
+	// Every change passes through here, in the lobby too: keep it on disk.
+	DodgeBotUI_SaveSettings()
 	if ( !IsFullyConnected() )
 		return
 	ClientCommand( cmd )

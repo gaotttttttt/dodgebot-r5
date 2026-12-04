@@ -2246,6 +2246,25 @@ resource/ui/menus/trainer_dodgebotui/trainer_dodgebotui__settings.menu
 			pin_to_sibling_corner	LEFT
 		}
 
+		CustomSpeedDrag
+		{
+			ControlName	RuiButton
+			xpos	-34
+			ypos	0
+			wide	172
+			tall	34
+			zpos	103
+			visible	1
+			enabled	1
+			rui	"ui/invisible.rpak"
+			sound_focus	UI_Menu_Focus
+			sound_accept	UI_Menu_Accept
+			cursorVelocityModifier	"0.7"
+			pin_to_sibling	CustomSpeedBody
+			pin_corner_to_sibling	LEFT
+			pin_to_sibling_corner	LEFT
+		}
+
 		CustomSpeedIncText
 		{
 			ControlName	Label
@@ -2688,6 +2707,25 @@ resource/ui/menus/trainer_dodgebotui/trainer_dodgebotui__settings.menu
 			pin_to_sibling_corner	LEFT
 		}
 
+		RespawnMinDrag
+		{
+			ControlName	RuiButton
+			xpos	-34
+			ypos	0
+			wide	172
+			tall	34
+			zpos	103
+			visible	1
+			enabled	1
+			rui	"ui/invisible.rpak"
+			sound_focus	UI_Menu_Focus
+			sound_accept	UI_Menu_Accept
+			cursorVelocityModifier	"0.7"
+			pin_to_sibling	RespawnMinBody
+			pin_corner_to_sibling	LEFT
+			pin_to_sibling_corner	LEFT
+		}
+
 		RespawnMinIncText
 		{
 			ControlName	Label
@@ -2888,6 +2926,25 @@ resource/ui/menus/trainer_dodgebotui/trainer_dodgebotui__settings.menu
 			xpos	0
 			ypos	0
 			wide	34
+			tall	34
+			zpos	103
+			visible	1
+			enabled	1
+			rui	"ui/invisible.rpak"
+			sound_focus	UI_Menu_Focus
+			sound_accept	UI_Menu_Accept
+			cursorVelocityModifier	"0.7"
+			pin_to_sibling	RespawnMaxBody
+			pin_corner_to_sibling	LEFT
+			pin_to_sibling_corner	LEFT
+		}
+
+		RespawnMaxDrag
+		{
+			ControlName	RuiButton
+			xpos	-34
+			ypos	0
+			wide	172
 			tall	34
 			zpos	103
 			visible	1
@@ -3594,6 +3651,25 @@ resource/ui/menus/trainer_dodgebotui/trainer_dodgebotui__settings.menu
 			xpos	0
 			ypos	0
 			wide	34
+			tall	34
+			zpos	103
+			visible	1
+			enabled	1
+			rui	"ui/invisible.rpak"
+			sound_focus	UI_Menu_Focus
+			sound_accept	UI_Menu_Accept
+			cursorVelocityModifier	"0.7"
+			pin_to_sibling	AimBody
+			pin_corner_to_sibling	LEFT
+			pin_to_sibling_corner	LEFT
+		}
+
+		AimDrag
+		{
+			ControlName	RuiButton
+			xpos	-34
+			ypos	0
+			wide	172
 			tall	34
 			zpos	103
 			visible	1

@@ -29,11 +29,11 @@ To bind it yourself: `bind_US_standard "HOME" "dodgebotui" 0`. Press **ESC** or 
 
 The button at the top right switches the window between Chinese and English (it also sends `dodgebot lang zh/en`). The first time it follows the game language, and the choice is saved in `platform/cfg/local_store`.
 
-Values not in use are greyed out. The footer shows the last command sent. Reset all restores the defaults.
+Bars can be dragged or stepped with < >. Values not in use are greyed out. The footer shows the last command sent. Reset all restores the defaults.
 
 ## How long settings last
 - They survive map changes: changes you made in the window are resent about 3 s after loading in.
-- They reset when the game restarts. The language choice is kept.
+- They are kept across game restarts in `platform/cfg/local_store/dodgebot_settings.txt` and sent again after you load in. The target count is not kept.
 - God mode, once set here, is sent again after every map load. The Lab god mode switch only flips the current state, so use one or the other. Reset all leaves it alone.
 - The window does not see commands typed in the console, and its values overwrite them on the next load.
 - The reload and ammo row is the exception: it uses the Lab's own reload settings and the firing range's infinite ammo, shows their current state each time the window opens, and the Lab keeps them.

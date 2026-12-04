@@ -422,6 +422,9 @@ bool function RealFight_SwapWeapon( DodgeState st, entity weapon )
 	mem.nextSwapAt = Time() + 0.5
 	try
 	{
+		// The bot's guns are new to it, so the first swap to each would play the
+		// long first-draw (bolt pull). A player in a fight has drawn them long ago.
+		bot.ClearFirstDeployForAllWeapons()
 		bot.SetActiveWeaponBySlot( eActiveInventorySlot.mainHand, slot )
 	}
 	catch ( eSwap )

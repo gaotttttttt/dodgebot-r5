@@ -36,7 +36,7 @@ Dummies move by animation root motion, so the mod measures each strafe and calib
 | `dodgebot respawn 8 20` | Use 8-20 m (3-60 m allowed) |
 | `dodgebot respawn off` | Stock behavior: spawn in front of the crosshair |
 
-Applies after a kill, and to a newly added target that lands farther away than the maximum. Spawn points need standable ground, a clear line to your eyes and a height difference under about 5 m. If none is found, that respawn uses the stock position. 1 m is about 39.37 units.
+Applies after a kill, and to a newly added target that lands outside the range. Spawn points need standable ground and, if possible, a clear line to your eyes. The allowed height difference is about 5 m up to 20 m away and grows to 30 m at 40 m and beyond. If no point is found, that respawn uses the stock position. 1 m is about 39.37 units.
 
 ## Legend bodies
 On the Targets page set **strafer body = legend** and **class/legend = same as me**. Target presets do not matter, and the Lab's own target fire and accuracy settings have no effect on these bots.
@@ -99,4 +99,4 @@ Steps are 0.85x as long at close range and up to 1.2x at long range. It reacts t
 - Dummies cannot jump, slide or use cover. Legend bodies do so only in Real fight.
 - A legend bot is matched to the nearest player with legend targets, so it can pick the wrong player on a shared server.
 - Targets in other training modes are not taken over.
-- Settings return to defaults when the game restarts. The playlist var `dodgebot_default_level` (0-4) changes the default difficulty.
+- Without the settings window, settings return to defaults when the game restarts. The window saves them and sends them again. The playlist var `dodgebot_default_level` (0-4) changes the default difficulty.
