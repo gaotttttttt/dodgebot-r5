@@ -2,7 +2,7 @@
 
 A training mod for the R5Flowstate (S30) Dev Lab. Targets strafe, bait, aim down sights and shoot back like human players. Includes a one-click installer and an in-game settings window.
 
-## [Download DodgeBot 1.4.6](../../raw/main/download/DodgeBot.zip)
+## [Download DodgeBot 1.4.7](../../raw/main/download/DodgeBot.zip)
 
 ## Install
 1. Quit the game completely.
@@ -10,7 +10,7 @@ A training mod for the R5Flowstate (S30) Dev Lab. Targets strafe, bait, aim down
 3. Host a local Dev Lab and press **HOME** to open the settings window.
 4. Under **Targets and practice** at the top of the window, click `>` to add a legend target (up to 6). Or use the Lab Targets page: strafer body = legend, class/legend = same as me.
 
-To update, run the new `Install.bat`. To remove, run `Uninstall.bat`.
+To update, quit the game and double-click `dodgebot update.bat` in the game folder (added by the installer from 1.4.7 on; from an older version, run the new `Install.bat` once). To remove, run `Uninstall.bat`.
 
 The installer copies two folders into `mods`, adds two lines to `mods.vdf`, and binds HOME if it is free. Edited files get a `.bak_dodgebot` backup. The scripts are plain text, so you can read `install.ps1` first. Windows may show "unknown publisher" because the scripts are not signed.
 
@@ -33,6 +33,7 @@ The installer copies two folders into `mods`, adds two lines to `mods.vdf`, and 
 - Unofficial community mod, not affiliated with Respawn, EA or R5Flowstate.
 
 ## Changelog
+- **1.4.7**: One-click updates: the installer puts `dodgebot update.bat` in the game folder. Double-click it to check for a new version and install it; settings are kept.
 - **1.4.6**: The settings window remembers your settings across game restarts (not the target count), and its bars can be dragged. Legend bots fire right after a gun swap: no bolt-pull draw, trigger held through the swap. Respawn distance works at long range: new targets placed too close are moved out, far targets hold their range, and the allowed height difference grows from 5 m (up to 20 m away) to 30 m (40 m and beyond).
 - **1.4.5**: You keep both guns when you respawn in the Lab (it used to drop the second one). New switches in the settings window: reload on kill, on hit, on shot and infinite ammo in one row, and whether a bot that kills you refills its health and ammo (off by default).
 - **1.4.4**: Legend bots tactical-reload with one round left (magazines of 3 or more) and fire again sooner after a reload: no new reaction if you are still in view.

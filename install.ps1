@@ -107,6 +107,16 @@ try {
     }
     Update-ModList (Join-Path $modsDir 'mods.vdf')
 
+    # One-click updates later: the bat runs mods\DodgeBot\update.ps1.
+    $updateBat = Join-Path $Game 'dodgebot update.bat'
+    if ($Uninstall) {
+        if (Test-Path -LiteralPath $updateBat) { Remove-Item -LiteralPath $updateBat -Force }
+    }
+    else {
+        $batText = "@echo off`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0mods\DodgeBot\update.ps1`"`r`n"
+        [System.IO.File]::WriteAllText($updateBat, $batText, (New-Object System.Text.ASCIIEncoding))
+    }
+
     if (-not $Settings) {
         $Settings = Join-Path $env:USERPROFILE 'Saved Games\Respawn\Apex_s30\local\settings.cfg'
     }
@@ -117,6 +127,7 @@ try {
         Write-Host 'Installed. Start the game and open Dev Lab.' -ForegroundColor Green
         if ($bound) { Write-Host 'Press HOME in the Lab to open the DodgeBot settings window.' }
         else { Write-Host 'HOME was not bound. Open DodgeBot UI from the Lab MOD page, or type dodgebotui in the console.' }
+        Write-Host 'To update later, double-click "dodgebot update.bat" in the game folder.'
     }
 }
 catch {
