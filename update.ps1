@@ -5,13 +5,15 @@ param(
     [string]$Settings = '',
     [switch]$Quiet
 )
-# DodgeBot updater, run by "dodgebot update.bat" in the game folder. It lives in
-# mods\DodgeBot, compares this version with the latest one on GitHub and, if
-# there is a newer one, downloads the package and runs its installer on this
-# game folder. Your settings (platform\cfg\local_store) are not touched.
+# DodgeBot updater, run by "dodgebot update.bat" in the game folder. The installer
+# copies it there as dodgebot_update.ps1; it must not sit in mods\DodgeBot, because
+# the game skips a mod whose folder holds a .ps1. It compares the installed version
+# with the latest one on GitHub and, if there is a newer one, downloads the package
+# and runs its installer on this game folder. Your settings
+# (platform\cfg\local_store) are not touched.
 $ErrorActionPreference = 'Stop'
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
-if (-not $Game) { $Game = Split-Path -Parent (Split-Path -Parent $Here) }
+if (-not $Game) { $Game = $Here }
 
 function Get-ModVersion([string]$text) {
     $m = [regex]::Match($text, '"version"\s+"(\d+(?:\.\d+){1,3})"')
@@ -26,7 +28,7 @@ try {
     if (-not $Quiet -and (Get-Process -Name 'r5apex_dx12' -ErrorAction SilentlyContinue)) { throw 'The game is running. Quit it completely and try again.' }
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-    $vdf = Join-Path $Here 'mod.vdf'
+    $vdf = Join-Path $Game 'mods\DodgeBot\mod.vdf'
     $have = $null
     if (Test-Path -LiteralPath $vdf) { $have = Get-ModVersion ([System.IO.File]::ReadAllText($vdf)) }
     Write-Host 'Checking for a new DodgeBot version...'

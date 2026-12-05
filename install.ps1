@@ -94,6 +94,7 @@ try {
         foreach ($m in $Mods) {
             if (-not (Test-Path -LiteralPath (Join-Path $Here "$m\mod.vdf"))) { throw "Incomplete package, missing $m. Extract the whole zip first, then run Install.bat." }
         }
+        if (-not (Test-Path -LiteralPath (Join-Path $Here 'update.ps1'))) { throw 'Incomplete package, missing update.ps1. Extract the whole zip first, then run Install.bat.' }
     }
     foreach ($m in $Mods) {
         $dst = Join-Path $modsDir $m
@@ -105,15 +106,29 @@ try {
         if (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Recurse -Force }
         if (-not $Uninstall) { Copy-Item -LiteralPath $src -Destination $dst -Recurse }
     }
+    if (-not $Uninstall) {
+        # The game skips a mod whose folder holds a script or program file
+        # (1.4.7 and 1.4.8 kept update.ps1 in mods\DodgeBot, so DodgeBot did not load).
+        foreach ($m in $Mods) {
+            Get-ChildItem -LiteralPath (Join-Path $modsDir $m) -Recurse -File |
+                Where-Object { $_.Extension -in '.ps1', '.bat', '.cmd', '.exe' } |
+                Remove-Item -Force
+        }
+    }
     Update-ModList (Join-Path $modsDir 'mods.vdf')
 
-    # One-click updates later: the bat runs mods\DodgeBot\update.ps1.
+    # One-click updates later: the bat runs dodgebot_update.ps1 in the game folder.
     $updateBat = Join-Path $Game 'dodgebot update.bat'
+    $updatePs1 = Join-Path $Game 'dodgebot_update.ps1'
     if ($Uninstall) {
-        if (Test-Path -LiteralPath $updateBat) { Remove-Item -LiteralPath $updateBat -Force }
+        foreach ($f in $updateBat, $updatePs1) {
+            if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force }
+        }
     }
     else {
-        $batText = "@echo off`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0mods\DodgeBot\update.ps1`"`r`n"
+        $from = Join-Path $Here 'update.ps1'
+        if ([System.IO.Path]::GetFullPath($from) -ne [System.IO.Path]::GetFullPath($updatePs1)) { Copy-Item -LiteralPath $from -Destination $updatePs1 -Force }
+        $batText = "@echo off`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0dodgebot_update.ps1`"`r`n"
         [System.IO.File]::WriteAllText($updateBat, $batText, (New-Object System.Text.ASCIIEncoding))
     }
 

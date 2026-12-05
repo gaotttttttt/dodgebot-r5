@@ -2,7 +2,7 @@
 
 A training mod for the R5Flowstate (S30) Dev Lab. Targets strafe, bait, aim down sights and shoot back like human players. Includes a one-click installer and an in-game settings window.
 
-## [Download DodgeBot 1.4.8](../../raw/main/download/DodgeBot.zip)
+## [Download DodgeBot 1.4.9](../../raw/main/download/DodgeBot.zip)
 
 ## Install
 1. Quit the game completely.
@@ -12,7 +12,7 @@ A training mod for the R5Flowstate (S30) Dev Lab. Targets strafe, bait, aim down
 
 To update, quit the game and double-click `dodgebot update.bat` in the game folder (added by the installer from 1.4.7 on; from an older version, run the new `Install.bat` once). To remove, run `Uninstall.bat`.
 
-The installer copies two folders into `mods`, adds two lines to `mods.vdf`, and binds HOME if it is free. Edited files get a `.bak_dodgebot` backup. The scripts are plain text, so you can read `install.ps1` first. Windows may show "unknown publisher" because the scripts are not signed.
+The installer copies two folders into `mods`, adds two lines to `mods.vdf`, and binds HOME if it is free. Edited files get a `.bak_dodgebot` backup. It also puts `dodgebot update.bat` and `dodgebot_update.ps1` in the game folder. The scripts are plain text, so you can read `install.ps1` first. Windows may show "unknown publisher" because the scripts are not signed.
 
 ## Features
 - **Dodging**: Casual, Ranked, CC and Pro, with reaction delay, long strafes and baits.
@@ -33,6 +33,7 @@ The installer copies two folders into `mods`, adds two lines to `mods.vdf`, and 
 - Unofficial community mod, not affiliated with Respawn, EA or R5Flowstate.
 
 ## Changelog
+- **1.4.9**: Fixes DodgeBot not loading after installing or updating to 1.4.7 or 1.4.8 (only DodgeBot UI showed in the mod list; the bots did not dodge). The updater kept a script file in the DodgeBot mod folder and the game skips such mods. It now lives in the game folder as `dodgebot_update.ps1`. To fix 1.4.7 or 1.4.8: quit the game and double-click `dodgebot update.bat`, or run the new `Install.bat`.
 - **1.4.8**: Opening the settings window (HOME) outside the Dev Lab no longer causes a script error; the infinite ammo switch is only read where the firing range settings exist.
 - **1.4.7**: One-click updates: the installer puts `dodgebot update.bat` in the game folder. Double-click it to check for a new version and install it; settings are kept.
 - **1.4.6**: The settings window remembers your settings across game restarts (not the target count), and its bars can be dragged. Legend bots fire right after a gun swap: no bolt-pull draw, trigger held through the swap. Respawn distance works at long range: new targets placed too close are moved out, far targets hold their range, and the allowed height difference grows from 5 m (up to 20 m away) to 30 m (40 m and beyond).
