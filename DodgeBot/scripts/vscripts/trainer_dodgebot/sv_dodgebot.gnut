@@ -1854,7 +1854,9 @@ void function DodgeBot_BotAim( DodgeState st )
 		st.aimVel = st.aimVel + ( v - st.aimVel ) * ( dt / ( DODGE_AIM_VEL_READ + dt ) )
 		st.lastAimTarget = target
 	}
-	vector led = target + st.aimVel * lag
+	// Real fight's target is already a late read of your movement
+	// (RealFight_LateRead); leading it again would stack two predictions.
+	vector led = RealFight_IsOn( owner ) ? target : target + st.aimVel * lag
 	if ( st.aimPoint == < 0, 0, 0 > )
 		st.aimPoint = led
 	st.aimPoint = st.aimPoint + ( led - st.aimPoint ) * ( dt / ( lag + dt ) )
@@ -1979,6 +1981,10 @@ bool function DodgeBot_AimOn( DodgeState st )
 {
 	if ( !IsValid( st.owner ) )
 		return false
+	// Real fight has its own fire cone (RealFight_HasShot): wide up close, and
+	// it keeps shooting while the crosshair catches up and in the air.
+	if ( RealFight_IsOn( st.owner ) )
+		return true
 	float miss = DodgeBot_MissDist( st )
 	st.aimOn = miss <= ( st.aimOn ? DODGE_HOLD_RADIUS : DODGE_ACQUIRE_RADIUS )
 	return st.aimOn
@@ -2107,8 +2113,9 @@ void function DodgeBot_FireLoop( DodgeState st )
 			wait react
 			shot = IsValid( owner ) && IsAlive( owner ) && DodgeBot_WantsShot( st )
 			// Opening up: settle the crosshair on you first instead of spraying
-			// while it swings in. Pre-aimed shots (short beat) skip this.
-			if ( shot && react >= 0.1 )
+			// while it swings in. Pre-aimed shots (short beat) skip this, and so
+			// does real fight, whose swings and slide jumps are too short to wait.
+			if ( shot && react >= 0.1 && !RealFight_IsOn( owner ) )
 			{
 				float settleUntil = Time() + DODGE_ACQUIRE_MAX
 				while ( Time() < settleUntil && IsValid( owner ) && IsAlive( owner ) && DodgeBot_MissDist( st ) > DODGE_ACQUIRE_RADIUS )
