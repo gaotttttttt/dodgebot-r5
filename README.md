@@ -2,7 +2,9 @@
 
 A training mod for the R5Flowstate (S30) Dev Lab. Targets strafe, bait, aim down sights and shoot back like human players. Includes a one-click installer and an in-game settings window.
 
-## [Download DodgeBot 1.5.0](../../raw/main/download/DodgeBot.zip)
+## [Download DodgeBot 1.5.1](../../releases/latest/download/DodgeBot.zip)
+
+All versions: [Releases](../../releases).
 
 ## Install
 1. Quit the game completely.
@@ -33,6 +35,7 @@ The installer copies two folders into `mods`, adds two lines to `mods.vdf`, and 
 - Unofficial community mod, not affiliated with Respawn, EA or R5Flowstate.
 
 ## Changelog
+- **1.5.1**: Downloads and updates now come from GitHub Releases. `dodgebot update.bat` downloads the latest Release and falls back to the old link if that fails. The mod itself is unchanged from 1.5.0.
 - **1.5.0**: Real fight feels like before 1.4.3 again: bots fire in the air during slide-jump swings and keep spraying up close while their aim catches up, open fire without waiting for the crosshair to settle, and no longer stack a second movement lead on top of their late read. The on-target firing rules from 1.4.3 now apply only outside real fight.
 - **1.4.9**: Fixes DodgeBot not loading after installing or updating to 1.4.7 or 1.4.8 (only DodgeBot UI showed in the mod list; the bots did not dodge). The updater kept a script file in the DodgeBot mod folder and the game skips such mods. It now lives in the game folder as `dodgebot_update.ps1`. To fix 1.4.7 or 1.4.8: quit the game and double-click `dodgebot update.bat`, or run the new `Install.bat`.
 - **1.4.8**: Opening the settings window (HOME) outside the Dev Lab no longer causes a script error; the infinite ammo switch is only read where the firing range settings exist.
