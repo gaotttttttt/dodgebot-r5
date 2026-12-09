@@ -1,6 +1,5 @@
 param(
-    [string]$Url = 'https://github.com/gaotttttttt/dodgebot-r5/releases/latest/download/DodgeBot.zip',
-    [string]$FallbackUrl = 'https://github.com/gaotttttttt/dodgebot-r5/raw/main/download/DodgeBot.zip',
+    [string]$Url = 'https://github.com/gaotttttttt/dodgebot-r5/raw/main/download/DodgeBot.zip',
     [string]$VersionUrl = 'https://github.com/gaotttttttt/dodgebot-r5/raw/main/DodgeBot/mod.vdf',
     [string]$Game = '',
     [string]$Settings = '',
@@ -44,30 +43,10 @@ try {
         Write-Host "Updating DodgeBot $have -> $latest ..."
         $tmp = Join-Path $env:TEMP ('dodgebot_update_' + [guid]::NewGuid().ToString('N').Substring(0, 8))
         New-Item -ItemType Directory -Path $tmp | Out-Null
-        # The package comes from the latest GitHub Release (GitHub counts those
-        # downloads). If that fails, or the Release is older than the version on
-        # main (published but not uploaded yet), use the zip kept in the repo.
-        $pkg = $null
-        $n = 0
-        foreach ($u in @($Url, $FallbackUrl)) {
-            if (-not $u) { continue }
-            $n++
-            try {
-                $zip = Join-Path $tmp "DodgeBot$n.zip"
-                Invoke-WebRequest -UseBasicParsing -Uri $u -OutFile $zip
-                $dir = Join-Path $tmp "pkg$n"
-                Expand-Archive -LiteralPath $zip -DestinationPath $dir
-                $pv = $null
-                $pvdf = Join-Path $dir 'DodgeBot\mod.vdf'
-                if (Test-Path -LiteralPath $pvdf) { $pv = Get-ModVersion ([System.IO.File]::ReadAllText($pvdf)) }
-                $pkg = $dir
-                if ($pv -and $pv -ge $latest) { break }
-            }
-            catch {
-                if ($u -eq $FallbackUrl -and -not $pkg) { throw }
-            }
-        }
-        if (-not $pkg) { throw 'Could not download the package.' }
+        $zip = Join-Path $tmp 'DodgeBot.zip'
+        Invoke-WebRequest -UseBasicParsing -Uri $Url -OutFile $zip
+        $pkg = Join-Path $tmp 'pkg'
+        Expand-Archive -LiteralPath $zip -DestinationPath $pkg
         $installer = Join-Path $pkg 'install.ps1'
         if (-not (Test-Path -LiteralPath $installer)) { throw 'The downloaded package has no installer.' }
         $instArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $installer, '-Game', $Game, '-Quiet')
